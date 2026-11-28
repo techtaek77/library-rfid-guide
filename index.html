@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>도서관은 책을 어떻게 알아볼까</title>
+<meta name="description" content="도서관 무인 대출기는 책을 보는 게 아니라 책 속 RFID 태그와 13.56MHz 전파로 대화한다. 배터리 없는 태그가 기계의 자기장으로 깨어나 등록번호를 대답하고, 여러 권은 순서대로 번호표를 받아 읽힌다. 출입문 경보는 대출 때 꺼진 도난 표시를 확인한다.">
+<style>
+:root{--bg:#fbf7f0;--panel:#fff;--panel2:#f3ece0;--ink:#26221d;--muted:#6e665b;--line:#e2d8c8;--accent:#e2632b;--blue:#2f6fd6;--mint:#1f9e7a;--yellow:#f2b632;--red:#d6453d;--shadow:0 2px 0 #e2d8c8}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17140f;--panel:#211d17;--panel2:#2a251d;--ink:#f4ede2;--muted:#b7ab99;--line:#3d362b;--accent:#ff8a4c;--blue:#7fb0ff;--mint:#5ad6ad;--yellow:#ffd06a;--red:#ff7a70;--shadow:0 2px 0 #3d362b}}
+:root[data-theme="dark"]{--bg:#17140f;--panel:#211d17;--panel2:#2a251d;--ink:#f4ede2;--muted:#b7ab99;--line:#3d362b;--accent:#ff8a4c;--blue:#7fb0ff;--mint:#5ad6ad;--yellow:#ffd06a;--red:#ff7a70;--shadow:0 2px 0 #3d362b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.8 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:break-word}
+a{color:var(--blue)}
+.wrap{max-width:860px;margin:0 auto;padding:28px 16px 80px}
+header.hero{padding:28px 0 8px}
+.kicker{font-size:13px;letter-spacing:.08em;color:var(--accent);font-weight:700}
+h1{font-size:clamp(28px,6vw,42px);line-height:1.25;margin:8px 0 14px}
+h2{font-size:clamp(22px,4.6vw,28px);line-height:1.35;margin:56px 0 12px;padding-top:12px;border-top:2px dashed var(--line)}
+.lead{font-size:18px}
+.meta{font-size:13px;color:var(--muted)}
+.card{background:var(--panel);border:1.5px solid var(--line);border-radius:16px;padding:18px;margin:18px 0;box-shadow:var(--shadow)}
+.answer{border-left:6px solid var(--accent)}
+.warn{border-left:6px solid var(--red)}
+.ok{border-left:6px solid var(--mint)}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0;padding:0;list-style:none}
+.toc a{display:inline-block;font-size:14px;padding:5px 12px;border:1.5px solid var(--line);border-radius:999px;text-decoration:none;color:var(--ink);background:var(--panel)}
+.bubble{display:flex;gap:12px;align-items:flex-start;margin:20px 0}
+.bubble img{width:72px;height:auto;flex:none;background:#fff;border-radius:14px;border:1.5px solid var(--line);padding:4px}
+.bubble .say{background:var(--panel2);border:1.5px solid var(--line);border-radius:16px;padding:12px 16px}
+.bubble .who{font-size:12px;font-weight:700;color:var(--accent);display:block}
+figure{margin:22px 0}
+figure svg{width:100%;height:auto;display:block;background:var(--panel);border:1.5px solid var(--line);border-radius:16px}
+.wide{overflow-x:auto;-webkit-overflow-scrolling:touch}
+@media (max-width:640px){.wide svg{min-width:620px}}
+figcaption{font-size:14px;color:var(--muted);margin-top:6px}
+figure.cut img{width:100%;max-width:540px;height:auto;display:block;margin:0 auto;border-radius:16px;border:1.5px solid var(--line)}
+figure.cut figcaption{text-align:center}
+.tbl{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:16px 0}
+table{border-collapse:collapse;width:100%;min-width:600px;font-size:15px;background:var(--panel)}
+th,td{border:1px solid var(--line);padding:9px 10px;vertical-align:top;text-align:left}
+th{background:var(--panel2)}
+.note{font-size:14px;color:var(--muted)}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}
+.three .card{margin:0}
+.three .big{font-size:24px;line-height:1.2;font-weight:800}
+.three b{display:block;margin:8px 0 4px}
+.three p{margin:0;font-size:15px;color:var(--muted);line-height:1.6}
+.sim{background:var(--panel);border:1.5px solid var(--line);border-radius:16px;padding:16px;margin:18px 0}
+.sim .btns{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.sim button{font:inherit;font-size:15px;padding:8px 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel2);color:var(--ink);cursor:pointer;text-align:left}
+.sim button[aria-pressed="true"],.sim button.primary{border-color:var(--accent);background:var(--accent);color:#fff}
+.sim button:disabled{opacity:.45;cursor:not-allowed}
+.pad{display:flex;flex-wrap:wrap;gap:8px;min-height:64px;padding:12px;border-radius:12px;border:2px dashed var(--line);background:var(--panel2);margin:8px 0 12px}
+.book{display:flex;flex-direction:column;justify-content:center;width:92px;height:56px;border-radius:6px 10px 10px 6px;border:1.5px solid var(--line);padding:4px 8px;font-size:12px;line-height:1.3;background:var(--panel);transition:border-color .2s,background .2s}
+.book b{font-size:13px}
+.book.read{border-color:var(--mint);background:color-mix(in srgb,var(--mint) 14%,var(--panel))}
+.book.clash{border-color:var(--red)}
+.book.lent{border-style:dashed}
+.log{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;line-height:1.6;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:72px;max-height:240px;overflow:auto;white-space:pre-wrap}
+.gate{margin-top:12px;border-radius:12px;padding:12px 14px;border:1.5px solid var(--line);background:var(--panel2);font-weight:700}
+.gate.alarm{border-color:var(--red);color:var(--red)}
+.gate.pass{border-color:var(--mint);color:var(--mint)}
+.diag{border-radius:12px;padding:14px 16px;border:1.5px solid var(--line);background:var(--panel2)}
+.diag b{display:block;margin-bottom:4px}
+.diag ol{margin:6px 0 0;padding-left:20px}
+ol.steps li{margin:10px 0}
+.src li{font-size:14px;margin:4px 0}
+footer{margin-top:60px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:16px}
+@media (max-width:640px){.three{grid-template-columns:1fr}}
+@media (max-width:560px){.bubble img{width:56px}body{font-size:16px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <div class="kicker">TECHTAEK · 생활 원리 #9</div>
+  <h1>도서관은 책을 어떻게 알아볼까<br>무인 대출기에 올리기만 하면 제목이 뜨는 이유</h1>
+  <p class="lead">무인 대출기는 책 표지를 <b>보는</b> 게 아니다. 책 안쪽에 붙은 얇은 스티커, <b>RFID 태그</b>와 전파로 대화한다. 배터리도 없는 스티커가 기계의 전파를 받아 잠깐 깨어나 "나는 등록번호 ○○번이야"라고 대답하고, 기계는 그 번호로 도서관 서버에서 제목을 찾아 화면에 띄운다.</p>
+  <p class="meta">2026-11-28 · 테크텍 · ISO/IEC 15693·ISO 28560 공개 규격과 일반적인 도서관 RFID 구성 기준(특정 도서관·제품 실측 아님)</p>
+  <ul class="toc">
+    <li><a href="#answer">30초 결론</a></li>
+    <li><a href="#tag">스티커의 정체</a></li>
+    <li><a href="#power">배터리 없이 대답하는 법</a></li>
+    <li><a href="#many">여러 권 한 번에</a></li>
+    <li><a href="#gate">출입문 경보</a></li>
+    <li><a href="#sim">대출기 체험</a></li>
+    <li><a href="#compare">바코드와 비교</a></li>
+    <li><a href="#myth">오해 6가지</a></li>
+  </ul>
+</header>
+
+<section id="answer">
+  <div class="card answer">
+    <b>30초 결론</b>
+    <ol class="steps">
+      <li><b>책 속 스티커가 이름표다.</b> 국내 공공도서관 대부분은 책마다 13.56MHz 대역의 RFID 태그를 붙인다. 태그 안에는 작은 칩과 동그랗게 감긴 안테나가 들어 있다.</li>
+      <li><b>기계가 전기를 빌려준다.</b> 대출기 판 아래 안테나가 자기장을 만들면 태그 안테나에 전기가 생기고, 칩이 그 전기로 켜져 등록번호를 대답한다. 그래서 배터리가 필요 없다.</li>
+      <li><b>여러 권은 번호표 순서로 읽는다.</b> 다섯 권을 한꺼번에 올려도 기계가 "한 명씩 말해"라고 순서를 정해 태그끼리 말이 겹치지 않게 한다.</li>
+      <li><b>출입문은 '대출 처리됐나'만 본다.</b> 대출할 때 태그의 도난 표시를 끄고, 반납하면 다시 켠다. 표시가 켜진 책이 문을 지나가면 경보가 울린다.</li>
+    </ol>
+  </div>
+  <figure class="cut"><img src="assets/cut-1.webp" width="1080" height="1350" loading="lazy" alt="1/4컷. 벨로키가 무인 대출기 판에 책 다섯 권을 쌓자 화면에 책 아이콘 다섯 개가 뜬다. 벨로키는 카메라가 어디 있는지 판 옆을 두드려 본다. 제목: 책만 올렸는데 제목이 떴다. 부제: 근데 대출기 어디에도 카메라가 없다."><figcaption>1/4 · 카메라가 없는데 어떻게 알았을까</figcaption></figure>
+  <div class="bubble">
+    <img src="assets/veloki-a.webp" alt="테크텍 안내자 벨로키">
+    <div class="say"><span class="who">벨로키</span>대출기가 책 표지를 사진 찍어서 알아보는 줄 알았다면, 반은 틀렸다. 기계는 눈이 아니라 <b>귀</b>로 책을 알아본다. 책이 먼저 말을 걸지도 않는다. 기계가 "거기 누구 있어?" 하고 부르면 그때만 대답한다.</div>
+  </div>
+</section>
+
+<section id="tag">
+  <h2>스티커의 정체: 칩 하나와 안테나 한 바퀴</h2>
+  <p>책 뒤표지 안쪽이나 마지막 장 근처를 넘겨보면 손바닥 반만 한 흰 스티커가 붙어 있는 경우가 많다. 불빛에 비춰 보면 안쪽에 네모난 코일 무늬가 보인다. 그게 안테나다. 가운데 쌀알보다 작은 점이 칩이다.</p>
+  <figure class="cut"><img src="assets/cut-2.webp" width="1080" height="1350" loading="lazy" alt="2/4컷. 벨로키가 책 뒤표지를 펼쳐 돋보기로 안쪽 스티커를 본다. 렌즈 안에 네모로 감긴 코일과 가운데 작은 칩이 보이고, 옆의 배터리 그림에는 X 표시가 있다. 제목: 범인은 뒤표지 속 스티커. 부제: 칩 하나와 안테나 코일. 배터리는 없다."><figcaption>2/4 · 스티커 안의 칩과 코일</figcaption></figure>
+  <div class="three">
+    <div class="card"><div class="big">칩</div><b>기억장치</b><p>책 등록번호, 도서관 코드, 도난 표시 같은 짧은 정보만 담는다. 제목·대출자 정보는 보통 들어 있지 않다.</p></div>
+    <div class="card"><div class="big">안테나</div><b>귀이자 발전기</b><p>여러 바퀴 감긴 얇은 금속 코일. 전파를 듣고, 그 전파에서 칩을 켤 전기도 만든다.</p></div>
+    <div class="card"><div class="big">0개</div><b>배터리</b><p>스스로 전기를 만들지 않는 '수동형' 태그라 수명이 길고 얇다. 기계 가까이 와야만 깨어난다.</p></div>
+  </div>
+  <p>도서관에서 쓰는 태그는 보통 <b>ISO/IEC 15693</b>이라는 근거리 규격을 따르고, 칩 안에 무엇을 어떤 순서로 적을지는 <b>ISO 28560</b>이라는 도서관 전용 규격이 정한다. 덕분에 서로 다른 회사의 대출기와 태그가 같은 말로 대화할 수 있다.</p>
+  <div class="bubble">
+    <img src="assets/veloki-a.webp" alt="테크텍 안내자 벨로키">
+    <div class="say"><span class="who">벨로키</span>교통카드도 비슷한 친척이다. 같은 13.56MHz 대역을 쓰고, 지갑 속 카드에도 배터리가 없다. 다만 도서관 태그는 비밀번호·결제 같은 무거운 일은 안 하고 "나 몇 번 책" 한마디만 한다.</div>
+  </div>
+</section>
+
+<section id="power">
+  <h2>배터리 없이 대답하는 법: 전기를 빌리고, 깜빡여서 말한다</h2>
+  <p>대출기 판 아래에는 큰 코일 안테나가 있다. 여기에 전류를 흘리면 판 위로 1초에 1,356만 번 방향이 바뀌는 자기장이 생긴다. 이 자기장 안에 책 속 코일이 들어오면, 무선 충전기 위에 폰을 올렸을 때처럼 코일에 전기가 생긴다. 칩은 이 전기로 켜진다.</p>
+  <p>대답하는 방식이 재미있다. 태그는 스스로 전파를 쏠 힘이 없다. 대신 자기 코일에 걸리는 부담을 아주 빠르게 켰다 껐다 한다. 그러면 대출기 쪽 안테나가 느끼는 전기 흐름도 미세하게 흔들린다. 대출기는 그 흔들림을 0과 1로 읽는다. 손전등을 쏘는 대신, 상대가 비춘 손전등 앞에서 손바닥을 접었다 폈다 하며 신호를 보내는 것과 비슷하다.</p>
+  <figure class="wide">
+    <svg viewBox="0 0 720 330" role="img" aria-label="대출기 안테나가 자기장으로 태그에 전기를 보내고, 태그가 부담을 켰다 껐다 하며 등록번호를 돌려보내는 과정을 네 단계로 그린 그림">
+      <rect x="20" y="230" width="300" height="70" rx="12" fill="var(--panel2)" stroke="var(--line)" stroke-width="1.5"/>
+      <text x="170" y="258" text-anchor="middle" font-size="15" font-weight="700" fill="var(--ink)">대출기 판 아래 안테나</text>
+      <ellipse cx="170" cy="280" rx="110" ry="10" fill="none" stroke="var(--accent)" stroke-width="2"/>
+      <ellipse cx="170" cy="280" rx="85" ry="7" fill="none" stroke="var(--accent)" stroke-width="2"/>
+      <path d="M70 225 Q170 120 270 225" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-dasharray="5 5"/>
+      <path d="M100 225 Q170 150 240 225" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-dasharray="5 5"/>
+      <rect x="95" y="120" width="150" height="64" rx="8" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.5"/>
+      <text x="170" y="140" text-anchor="middle" font-size="13" fill="var(--muted)">책 속 태그</text>
+      <rect x="120" y="148" width="100" height="28" rx="4" fill="none" stroke="var(--blue)" stroke-width="2"/>
+      <rect x="128" y="154" width="84" height="16" rx="3" fill="none" stroke="var(--blue)" stroke-width="1.5"/>
+      <rect x="164" y="156" width="12" height="12" fill="var(--ink)"/>
+      <text x="170" y="110" text-anchor="middle" font-size="13" fill="var(--accent)">13.56MHz 자기장</text>
+      <g font-size="14" fill="var(--ink)">
+        <circle cx="380" cy="60" r="14" fill="var(--accent)"/><text x="380" y="65" text-anchor="middle" fill="#fff" font-weight="700">1</text>
+        <text x="404" y="56" font-weight="700">기계가 자기장을 켠다</text>
+        <text x="404" y="76" font-size="13" fill="var(--muted)">"거기 누구 있어?" 하고 부르는 단계</text>
+        <circle cx="380" cy="125" r="14" fill="var(--accent)"/><text x="380" y="130" text-anchor="middle" fill="#fff" font-weight="700">2</text>
+        <text x="404" y="121" font-weight="700">태그 코일에 전기가 생긴다</text>
+        <text x="404" y="141" font-size="13" fill="var(--muted)">무선 충전처럼, 칩이 잠깐 깨어난다</text>
+        <circle cx="380" cy="190" r="14" fill="var(--accent)"/><text x="380" y="195" text-anchor="middle" fill="#fff" font-weight="700">3</text>
+        <text x="404" y="186" font-weight="700">태그가 부담을 켰다 껐다 한다</text>
+        <text x="404" y="206" font-size="13" fill="var(--muted)">기계 쪽 전류가 미세하게 흔들린다 = 0과 1</text>
+        <circle cx="380" cy="255" r="14" fill="var(--accent)"/><text x="380" y="260" text-anchor="middle" fill="#fff" font-weight="700">4</text>
+        <text x="404" y="251" font-weight="700">번호로 서버에서 책을 찾는다</text>
+        <text x="404" y="271" font-size="13" fill="var(--muted)">등록번호 → 제목·대출 가능 여부 → 화면</text>
+      </g>
+    </svg>
+    <figcaption>태그는 전기도, 말할 힘도 기계에서 빌린다. 그래서 판에서 멀어지면 바로 조용해진다.</figcaption>
+  </figure>
+  <p>이 방식은 거리가 가까울수록 잘 된다. 무인 대출기는 판 위 몇 cm에서 수십 cm 안쪽을 읽도록 만든다. 너무 멀리까지 읽으면 옆 사람 가방 속 책까지 같이 대출되는 사고가 나기 때문이다. 짧은 거리는 약점이 아니라 일부러 고른 설정이다.</p>
+</section>
+
+<section id="many">
+  <h2>여러 권을 한 번에: 말이 겹치면 번호표를 나눠 준다</h2>
+  <p>책 다섯 권을 쌓아 올리면 태그 다섯 개가 동시에 깨어난다. 다 같이 대답하면 기계에는 소음만 들린다. 그래서 규격에는 <b>충돌 방지</b> 순서가 들어 있다. 기계가 "번호 끝자리가 0인 사람만 대답해, 다음은 1인 사람"처럼 칸을 나눠 부르고, 한 칸에서 둘이 겹치면 그 칸을 더 잘게 나눠 다시 부른다.</p>
+  <p>교실에서 선생님이 "생일이 1월인 사람 손 들어" 하고 묻다가, 둘이 들면 "그럼 그중 1일~15일인 사람" 하고 좁혀 가는 것과 같다. 이 과정이 1초도 안 걸리는 동안 수십 번 돈다. 아래 체험에서 직접 겹침이 생기고 풀리는 걸 볼 수 있다.</p>
+  <figure class="cut"><img src="assets/cut-3.webp" width="1080" height="1350" loading="lazy" alt="3/4컷. 대출기 판 아래에서 주황 점선 자기장이 퍼지고, 판 위에 선 책 캐릭터 네 권의 스티커가 노랗게 켜진다. 한 권만 손을 들고 벨로키가 지휘봉으로 그 책을 가리킨다. 제목: 기계가 부르면, 전기를 빌려 대답한다. 부제: 여러 권은 한 권씩 차례로 나 몇 번 책."><figcaption>3/4 · 전기를 빌려 깨어나고, 한 권씩 차례로 대답한다</figcaption></figure>
+  <div class="bubble">
+    <img src="assets/veloki-a.webp" alt="테크텍 안내자 벨로키">
+    <div class="say"><span class="who">벨로키</span>그래도 무한정은 아니다. 너무 높게 쌓거나 태그가 같은 자리에 딱 포개지면 몇 권이 빠진다. 대출기 화면에 '3권'만 떴다면 책을 엇갈리게 놓거나 나눠 올리면 대부분 해결된다.</div>
+  </div>
+</section>
+
+<section id="gate">
+  <h2>출입문 경보: 책 제목이 아니라 '도난 표시' 한 칸을 본다</h2>
+  <p>도서관 출입구 양옆에 서 있는 기둥도 RFID 안테나다. 이 기둥은 책 제목을 일일이 묻지 않는다. 태그 안의 <b>도난 표시 칸</b>이 켜져 있는지만 빠르게 확인한다. 도서관마다 방식은 조금 다르지만 원리는 같다.</p>
+  <ol class="steps">
+    <li><b>서가에 꽂힌 책</b>: 도난 표시가 켜져 있다.</li>
+    <li><b>대출기에서 대출</b>: 기계가 서버에 대출을 기록하고, 태그에 "표시 끄기"를 써 넣는다.</li>
+    <li><b>출입문 통과</b>: 표시가 꺼진 책은 조용히 지나간다. 켜진 책이 지나가면 경보가 울린다.</li>
+    <li><b>반납</b>: 반납기가 서버 기록을 지우고 표시를 다시 켠다.</li>
+  </ol>
+  <p class="note">일부 시스템은 태그에 표시를 쓰는 대신 출입문이 읽은 등록번호를 서버의 대출 기록과 대조한다. 어느 쪽이든 "대출 처리가 끝났는가"를 보는 건 같다.</p>
+  <figure class="cut"><img src="assets/cut-4.webp" width="1080" height="1350" loading="lazy" alt="4/4컷. 벨로키가 천가방을 메고 출입문 감지 기둥 사이를 지나가자 기둥 위 빨간 경고등이 번쩍인다. 가방 속 책 중 한 권만 빨갛게 빛나고 벨로키는 땀방울을 흘리며 굳어 있다. 제목: 안 읽힌 한 권은 문이 안다. 부제: 대출 권수 확인, 책은 엇갈려 놓기."><figcaption>4/4 · 대출기에서 빠진 한 권이 문에서 걸린다</figcaption></figure>
+  <div class="card warn"><b>경보가 울렸는데 분명히 대출했다면</b> 대출 화면에 그 책이 빠져 있었을 가능성이 크다. 쌓은 책 중 한 권이 읽히지 않아 표시가 안 꺼진 경우다. 대출 내역에서 권수를 확인하면 바로 찾는다.</div>
+</section>
+
+<section id="sim">
+  <h2>체험: 무인 대출기에 책 올려 보기</h2>
+  <p>책을 몇 권 올린 뒤 <b>읽기</b>를 누르면, 기계가 칸을 나눠 부르고 겹친 칸을 다시 좁혀 가는 과정이 기록된다. 이어서 <b>대출 처리</b>와 <b>출입문 통과</b>를 눌러 보자. 실제 규격의 자세한 칸 수와 시간은 단순화했다.</p>
+  <div class="sim" id="simbox">
+    <div class="btns">
+      <button type="button" id="addBook">+ 책 올리기</button>
+      <button type="button" id="clearBooks">판 비우기</button>
+      <button type="button" class="primary" id="readBtn">읽기</button>
+      <button type="button" id="lendBtn" disabled>대출 처리</button>
+      <button type="button" id="gateBtn" disabled>출입문 통과</button>
+    </div>
+    <div class="btns" role="group" aria-label="놓는 방식">
+      <button type="button" id="stackNeat" aria-pressed="true">엇갈려 놓기</button>
+      <button type="button" id="stackSame" aria-pressed="false">태그 위치가 딱 포개지게 쌓기</button>
+    </div>
+    <div class="pad" id="pad" aria-live="polite"></div>
+    <div class="log" id="log" aria-live="polite">책을 올리고 '읽기'를 눌러 보세요.</div>
+    <div class="gate" id="gate">출입문: 아직 지나가지 않음</div>
+  </div>
+</section>
+
+<section id="compare">
+  <h2>바코드·자기띠·RFID·카메라, 뭐가 다를까</h2>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>방식</th><th>책을 알아보는 법</th><th>여러 권 한 번에</th><th>도난 방지</th><th>요즘 쓰임</th></tr></thead>
+      <tbody>
+        <tr><td><b>바코드</b></td><td>스캐너 빛으로 흑백 줄무늬를 읽음. 줄이 보이게 한 권씩 대야 함</td><td>안 됨</td><td>바코드만으로는 불가</td><td>RFID 이전 대출대, 지금도 예비로 같이 붙어 있는 경우가 많음</td></tr>
+        <tr><td><b>자기띠</b></td><td>책을 알아보진 못함. 문에서 반응하는 금속 띠</td><td>해당 없음</td><td>대출 때 자성을 끄고 반납 때 다시 켬</td><td>바코드와 짝으로 쓰던 옛 방식</td></tr>
+        <tr><td><b>RFID</b></td><td>전파로 태그의 등록번호를 읽음. 표지가 안 보여도 됨</td><td>됨(충돌 방지)</td><td>태그 도난 표시 또는 서버 대조</td><td>국내 공공도서관 무인 대출·반납·출입문·장서 점검의 주력</td></tr>
+        <tr><td><b>카메라 인식</b></td><td>표지 그림·글자를 사진으로 알아봄</td><td>제한적</td><td>별도 장치 필요</td><td>일부 실험·보조용. 같은 책 여러 권을 구분하지 못하는 한계가 있음</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>카메라 방식의 약점이 RFID의 강점을 잘 보여 준다. 도서관에는 똑같은 표지의 책이 2권, 3권씩 있다. 표지 사진으로는 '어떤 책'인지는 알아도 '그중 몇 번째 책'인지는 모른다. RFID 태그에는 책 한 권 한 권의 고유 등록번호가 있어서 이 구분이 된다.</p>
+  <div class="bubble">
+    <img src="assets/veloki-a.webp" alt="테크텍 안내자 벨로키">
+    <div class="say"><span class="who">벨로키</span>사서 선생님들이 들고 다니는 막대 모양 기계도 같은 원리다. 서가를 쓱 훑으면 꽂힌 책 번호가 한꺼번에 읽혀서, 엉뚱한 칸에 꽂힌 책이나 사라진 책을 찾는다. 예전엔 한 권씩 손으로 넘기던 장서 점검이 훨씬 빨라졌다.</div>
+  </div>
+</section>
+
+<section id="trouble">
+  <h2>안 읽힐 때 체크</h2>
+  <div class="sim">
+    <div class="btns" role="group" aria-label="증상 고르기">
+      <button type="button" data-d="0" aria-pressed="true">몇 권만 뜬다</button>
+      <button type="button" data-d="1" aria-pressed="false">한 권이 계속 안 뜬다</button>
+      <button type="button" data-d="2" aria-pressed="false">대출했는데 문에서 울린다</button>
+      <button type="button" data-d="3" aria-pressed="false">반납기가 책을 못 알아본다</button>
+    </div>
+    <div class="diag" id="diag" aria-live="polite"></div>
+  </div>
+</section>
+
+<section id="myth">
+  <h2>오해 6가지</h2>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>오해</th><th>실제</th></tr></thead>
+      <tbody>
+        <tr><td>책에 작은 배터리가 들어 있다</td><td>없다. 기계 자기장에서 전기를 빌려 쓰는 수동형 태그다.</td></tr>
+        <tr><td>대출기가 표지를 사진 찍어 알아본다</td><td>대부분은 RFID 전파로 읽는다. 표지가 뒤집혀 있어도 읽히는 이유다.</td></tr>
+        <tr><td>태그에 내가 빌린 기록이 저장된다</td><td>보통은 책 등록번호와 도난 표시 정도만 있다. 누가 빌렸는지는 도서관 서버에 남는다.</td></tr>
+        <tr><td>길에서 누가 내 가방 속 책을 몰래 읽을 수 있다</td><td>근거리 방식이라 읽으려면 전용 리더기를 아주 가까이 대야 한다. 읽혀도 대개 번호만 나온다.</td></tr>
+        <tr><td>여러 권을 올리면 무조건 다 읽힌다</td><td>충돌 방지가 있어도 너무 높게 쌓거나 태그가 포개지면 빠질 수 있다. 화면의 권수를 확인하자.</td></tr>
+        <tr><td>출입문이 책 제목을 하나하나 확인한다</td><td>문은 대개 '도난 표시가 켜졌나'만 본다. 그래서 빠르다.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="end">
+  <h2>정리</h2>
+  <div class="card ok">
+    <p style="margin:0">도서관 무인 대출기는 <b>보는 기계</b>가 아니라 <b>부르고 듣는 기계</b>다. 기계가 자기장으로 부르면, 책 속 스티커가 그 전기로 깨어나 번호를 대답한다. 여러 권은 번호표를 나눠 차례로 듣고, 출입문은 대출 처리 표시만 확인한다. 다음에 책을 올렸는데 한 권이 안 뜨면, 기계 탓을 하기 전에 책을 엇갈리게 한 번 놓아 보자.</p>
+  </div>
+</section>
+
+<section id="src">
+  <h2>참고한 공개 자료</h2>
+  <ul class="src">
+    <li>ISO/IEC 15693 — 근거리(Vicinity) 비접촉 카드·태그 규격, 13.56MHz</li>
+    <li>ISO 28560 시리즈 — 도서관용 RFID 데이터 모델</li>
+    <li>NISO RP-6 — 미국 도서관 RFID 권고안</li>
+  </ul>
+  <p class="note">읽기 거리·동시 인식 권수는 장비와 설치 환경마다 다르다. 이 페이지의 체험은 원리를 보여 주기 위한 단순화 모델이다.</p>
+</section>
+
+<footer>
+  © 2026 테크텍(TECHTAEK). 글·삽화 CC BY-NC-ND 4.0. 4컷 삽화는 AI 이미지 생성 도구로 만든 뒤 직접 검수했다. 규격 명칭·외부 자료의 권리는 각 권리자에게 있다.
+</footer>
+</div>
+
+<script>
+(function(){
+  const titles=["어린 왕자","코스모스","데미안","총균쇠","사피엔스","파친코","채식주의자","해리 포터","노인과 바다","1984"];
+  let books=[],id=0,mode="neat",readDone=false,lentDone=false;
+  const pad=document.getElementById("pad"),log=document.getElementById("log"),gate=document.getElementById("gate");
+  const lendBtn=document.getElementById("lendBtn"),gateBtn=document.getElementById("gateBtn");
+  function uid(){return Math.floor(Math.random()*16);}
+  function render(){
+    pad.innerHTML=books.length?"":'<span class="note">판이 비어 있다</span>';
+    books.forEach(b=>{
+      const d=document.createElement("div");
+      d.className="book"+(b.read?" read":"")+(b.clash?" clash":"")+(b.lent?" lent":"");
+      d.innerHTML="<b>"+b.title+"</b>번호 끝 "+b.slot.toString(16).toUpperCase()+(b.read?" · 읽힘":"")+(b.lent?" · 대출":"");
+      pad.appendChild(d);
+    });
+  }
+  function reset(){readDone=false;lentDone=false;lendBtn.disabled=true;gateBtn.disabled=true;gate.className="gate";gate.textContent="출입문: 아직 지나가지 않음";books.forEach(b=>{b.read=false;b.clash=false;b.lent=false;});}
+  document.getElementById("addBook").onclick=()=>{if(books.length>=8){log.textContent="이 체험 판에는 8권까지만 올라간다.";return;}books.push({title:titles[id%titles.length],slot:uid(),id:++id});reset();render();log.textContent=books.length+"권 올림. '읽기'를 눌러 보세요.";};
+  document.getElementById("clearBooks").onclick=()=>{books=[];reset();render();log.textContent="판을 비웠다.";};
+  function setMode(m){mode=m;document.getElementById("stackNeat").setAttribute("aria-pressed",m==="neat");document.getElementById("stackSame").setAttribute("aria-pressed",m==="same");reset();render();}
+  document.getElementById("stackNeat").onclick=()=>setMode("neat");
+  document.getElementById("stackSame").onclick=()=>setMode("same");
+  document.getElementById("readBtn").onclick=()=>{
+    if(!books.length){log.textContent="먼저 책을 올려 주세요.";return;}
+    reset();const lines=["기계: 자기장 켬. \"거기 누구 있어?\""];
+    // 포개진 태그: 앞의 두 권 중 한 권은 전기를 충분히 못 받아 대답하지 못함
+    const blocked=new Set();
+    if(mode==="same"&&books.length>=2){books.forEach((b,i)=>{if(i%3===1)blocked.add(b.id);});}
+    let pending=books.filter(b=>!blocked.has(b.id)),round=1;
+    while(pending.length&&round<=4){
+      const bySlot={};pending.forEach(b=>{(bySlot[b.slot]=bySlot[b.slot]||[]).push(b);});
+      lines.push("— "+round+"회차: 번호 끝자리 0~F 칸별로 부름");
+      const next=[];
+      Object.keys(bySlot).sort((a,b)=>a-b).forEach(s=>{
+        const g=bySlot[s],k=Number(s).toString(16).toUpperCase();
+        if(g.length===1){g[0].read=true;lines.push("  칸 "+k+": "+g[0].title+" 대답 → 읽음");}
+        else{g.forEach(b=>{b.clash=true;b.slot=uid();next.push(b);});lines.push("  칸 "+k+": "+g.length+"권이 동시에 대답 → 겹침! 다음 회차에 다른 칸으로");}
+      });
+      pending=next;round++;
+    }
+    books.forEach(b=>{if(b.read)b.clash=false;});
+    const n=books.filter(b=>b.read).length;
+    if(blocked.size)lines.push("※ 태그가 포개진 "+blocked.size+"권은 전기를 충분히 못 받아 대답하지 못함");
+    lines.push("결과: "+books.length+"권 중 "+n+"권 읽힘"+(n<books.length?" → 화면 권수 확인! 엇갈려 놓고 다시 읽기":""));
+    log.textContent=lines.join("\n");readDone=true;lendBtn.disabled=false;gateBtn.disabled=false;render();
+  };
+  lendBtn.onclick=()=>{books.forEach(b=>{if(b.read)b.lent=true;});lentDone=true;const n=books.filter(b=>b.lent).length;log.textContent+="\n대출 처리: 읽힌 "+n+"권의 도난 표시를 끔(서버에도 대출 기록)";render();};
+  gateBtn.onclick=()=>{
+    const armed=books.filter(b=>!b.lent);
+    if(armed.length){gate.className="gate alarm";gate.textContent="삐— 출입문 경보! 도난 표시가 켜진 책: "+armed.map(b=>b.title).join(", ");}
+    else{gate.className="gate pass";gate.textContent="조용히 통과. 모든 책의 도난 표시가 꺼져 있다.";}
+  };
+  render();
+  const diags=[
+    {t:"몇 권만 뜬다",s:["책을 엇갈리게 놓는다. 태그는 보통 책마다 같은 자리에 붙어 있어 똑바로 쌓으면 포개진다.","한 번에 올리는 권수를 줄인다(나눠서 두 번).","판 가장자리 밖으로 삐져나온 책이 없는지 본다."]},
+    {t:"한 권이 계속 안 뜬다",s:["그 책만 따로 올려 본다. 그래도 안 되면 태그 손상 가능성이 크다.","표지에 은박·금속 장식, 부록 CD 같은 금속 물건이 있으면 전파를 방해할 수 있다.","젖은 책, 심하게 접힌 태그도 원인이 된다. 데스크에서 수동 처리하면 된다."]},
+    {t:"대출했는데 문에서 울린다",s:["대출 영수증·앱 내역에서 권수를 확인한다. 빠진 책이 범인이다.","그 책만 다시 대출기에 올려 처리한다.","가방 속에 다른 도서관 책이 있으면 그 책이 울렸을 수도 있다."]},
+    {t:"반납기가 책을 못 알아본다",s:["책을 한 권씩 천천히 넣는다.","다른 도서관 책은 상호대차가 안 되면 인식되지 않는다.","계속 안 되면 데스크에 직접 반납한다. 태그 교체가 필요할 수 있다."]}
+  ];
+  const diag=document.getElementById("diag"),dbtns=document.querySelectorAll("#trouble button");
+  function showDiag(i){dbtns.forEach((b,j)=>b.setAttribute("aria-pressed",i===j));diag.innerHTML="<b>"+diags[i].t+"</b><ol>"+diags[i].s.map(x=>"<li>"+x+"</li>").join("")+"</ol>";}
+  dbtns.forEach((b,i)=>b.onclick=()=>showDiag(i));showDiag(0);
+})();
+</script>
+</body>
+</html>
